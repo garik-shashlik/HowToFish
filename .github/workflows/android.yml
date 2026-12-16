@@ -66,10 +66,30 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Verify Android export prerequisites
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -f "$HOME/.android/debug.keystore"
+          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          echo "HOME=$HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$HOME/.local/share/godot/export_templates/4.3.stable"
+          ls -la "$ANDROID_HOME/build-tools/34.0.0"
+
       - name: Import Godot project
         run: Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --import
 
       - name: Export debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/.android/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
           Godot_v4.3-stable_linux.x86_64 --headless --verbose --path . --export-debug "Android" build/HowToFish.apk
