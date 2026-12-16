@@ -7,22 +7,54 @@ on:
 
 jobs:
   android:
-    runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3.3
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare export templates and Android signing
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
         run: |
-          mkdir -p ~/.android build
-          keytool -genkeypair -v -keystore ~/.android/debug.keystore \
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Godot 4.3.3 and export templates
+        shell: bash
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/4.3.3.stable"
+          curl -L --fail -o "$HOME/godot/godot.zip" https://github.com/godotengine/godot/releases/download/4.3.3-stable/Godot_v4.3.3-stable_linux.x86_64.zip
+          unzip -q "$HOME/godot/godot.zip" -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v4.3.3-stable_linux.x86_64"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+          curl -L --fail -o "$HOME/godot/templates.tpz" https://github.com/godotengine/godot/releases/download/4.3.3-stable/Godot_v4.3.3-stable_export_templates.tpz
+          unzip -q "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          cp "$HOME/godot/templates/templates/"* "$HOME/.local/share/godot/export_templates/4.3.3.stable/"
+
+      - name: Create debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
             -storepass android -alias androiddebugkey -keypass android \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
-      - name: Import project
-        run: godot --headless --editor --path . --import
+
+      - name: Import Godot project
+        run: Godot_v4.3.3-stable_linux.x86_64 --headless --editor --path . --import
+
       - name: Export debug APK
-        run: godot --headless --path . --export-debug "Android" build/HowToFish.apk
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+        run: |
+          mkdir -p build
+          Godot_v4.3.3-stable_linux.x86_64 --headless --path . --export-debug "Android" build/HowToFish.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
