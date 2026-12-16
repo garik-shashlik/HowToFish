@@ -59,20 +59,22 @@ func _create_ocean() -> void:
 
 func _create_island() -> void:
     var ground := StaticBody3D.new()
-    ground.position = Vector3(0, -0.4, 0)
+    ground.position = Vector3(0, -2.0, 0)
     var mesh := MeshInstance3D.new()
-    var sphere := SphereMesh.new()
-    sphere.radius = 18.0
-    sphere.height = 7.0
-    mesh.mesh = sphere
+    var island_mesh := CylinderMesh.new()
+    island_mesh.top_radius = 18.0
+    island_mesh.bottom_radius = 18.0
+    island_mesh.height = 4.0
+    mesh.mesh = island_mesh
     var sand := StandardMaterial3D.new()
     sand.albedo_color = Color(0.78, 0.66, 0.43)
     sand.roughness = 0.95
     mesh.material_override = sand
     ground.add_child(mesh)
     var shape_node := CollisionShape3D.new()
-    var shape := SphereShape3D.new()
+    var shape := CylinderShape3D.new()
     shape.radius = 18.0
+    shape.height = 4.0
     shape_node.shape = shape
     ground.add_child(shape_node)
     add_child(ground)
@@ -115,6 +117,7 @@ func _create_player() -> void:
 func _create_fish(pos: Vector3) -> void:
     var fish := RigidBody3D.new()
     fish.name = "Fish"
+    fish.add_to_group("fish")
     fish.set_script(FISH_SCRIPT)
     fish.position = pos
     fish.mass = 1.8
